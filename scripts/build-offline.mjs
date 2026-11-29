@@ -1,22 +1,27 @@
-import { createHash } from 'node:crypto';
-import { readdir, readFile, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { createHash } from "node:crypto";
+import { readdir, readFile, writeFile } from "node:fs/promises";
+import { join } from "node:path";
 
-async function files(root, prefix = '') {
+async function files(root, prefix = "") {
   const entries = await readdir(join(root, prefix), { withFileTypes: true });
-  const result = await Promise.all(entries.map((entry) => {
-    const relative = prefix + entry.name;
-    return entry.isDirectory() ? files(root, relative + '/') : [relative];
-  }));
+  const result = await Promise.all(
+    entries.map((entry) => {
+      const relative = prefix + entry.name;
+      return entry.isDirectory() ? files(root, relative + "/") : [relative];
+    }),
+  );
   return result.flat();
 }
 
-const assets = (await files('dist')).filter((name) => name !== 'sw.js').sort();
-const hash = createHash('sha256');
-for (const name of assets) hash.update(name).update(await readFile(join('dist', name)));
-const version = hash.digest('hex').slice(0, 16);
+const assets = (await files("dist")).filter((name) => name !== "sw.js").sort();
+const hash = createHash("sha256");
+for (const name of assets)
+  hash.update(name).update(await readFile(join("dist", name)));
+const version = hash.digest("hex").slice(0, 16);
 
-await writeFile('dist/sw.js', `
+await writeFile(
+  "dist/sw.js",
+  `
 const ROOT = self.registration.scope;
 const PREFIX = 'midnight-racer:' + ROOT + ':';
 const CACHE = PREFIX + '${version}';
@@ -40,5 +45,6 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(caches.open(CACHE).then(async (cache) => (await cache.match(event.request)) || fetch(event.request)));
   }
 });
-`);
+`,
+);
 console.log(`Offline shell ${version}: ${assets.length} assets.`);

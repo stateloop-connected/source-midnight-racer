@@ -1,14 +1,20 @@
-import type { TrackSpec, Weather } from '../data/tracks';
-import type { Cosmetics, Vehicle } from '../data/vehicles';
+import type { TrackSpec, Weather } from "../data/tracks";
+import type { Cosmetics, Vehicle } from "../data/vehicles";
 
-export type Mode = 'endless' | 'career' | 'time' | 'drift' | 'quick';
-export type Objective = 'distance' | 'race' | 'time' | 'drift';
-export type Difficulty = 'Easy' | 'Normal' | 'Hard' | 'Expert';
-export const DIFFICULTIES: Difficulty[] = ['Easy', 'Normal', 'Hard', 'Expert'];
-export type Medal = 'none' | 'bronze' | 'silver' | 'gold';
+export type Mode = "endless" | "career" | "time" | "drift" | "quick";
+export type Objective = "distance" | "race" | "time" | "drift";
+export type Difficulty = "Easy" | "Normal" | "Hard" | "Expert";
+export const DIFFICULTIES: Difficulty[] = ["Easy", "Normal", "Hard", "Expert"];
+export type Medal = "none" | "bronze" | "silver" | "gold";
 export type Targets = [number, number, number];
-export interface GhostPoint { x: number; z: number }
-export interface Ghost { time: number; samples: GhostPoint[] }
+export interface GhostPoint {
+  x: number;
+  z: number;
+}
+export interface Ghost {
+  time: number;
+  samples: GhostPoint[];
+}
 
 export interface RaceSetup {
   mode: Mode;
