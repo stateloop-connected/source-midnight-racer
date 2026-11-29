@@ -32,9 +32,16 @@ export class RoadFleet {
   constructor(private readonly track: Track, rivals: number, difficulty: Difficulty, speed: number) {
     this.random = seeded(track.spec.seed ^ 0x324976bb);
     const lanes = track.spec.lanes;
+    const gridLanes = Array.from({ length: lanes }, (_, lane) => lane).sort(
+      (a, b) => Math.abs(laneCenter(b, lanes)) - Math.abs(laneCenter(a, lanes)),
+    );
+    const firstStyle = Math.floor(this.random() * COLORS.length);
     for (let i = 0; i < rivals; i++) {
       const car = this.cars[i]!;
-      this.place(car, (i + 1) % lanes, 13 + Math.floor(i / lanes) * 13, speed * (RATINGS[difficulty] + (this.random() - 0.5) * 0.09), true);
+      const gridZ = 25 + Math.floor(i / 2) * 17 + i % 2 * 3;
+      this.place(car, gridLanes[i % lanes]!, gridZ, speed * (RATINGS[difficulty] + (this.random() - 0.5) * 0.09), true);
+      car.style = (firstStyle + i) % COLORS.length;
+      car.color = COLORS[car.style]!;
       car.speed = 0;
     }
   }

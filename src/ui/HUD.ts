@@ -1,7 +1,11 @@
 import type { Race } from '../core/Race';
+import { WEATHER } from '../data/tracks';
 import type { InputManager } from '../systems/InputManager';
 
-const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${(seconds % 60).toFixed(1).padStart(4, '0')}`;
+const formatTime = (seconds: number) => {
+  const tenths = Math.round(seconds * 10);
+  return `${Math.floor(tenths / 600)}:${((tenths % 600) / 10).toFixed(1).padStart(4, '0')}`;
+};
 export { formatTime };
 
 export class HUD {
@@ -18,8 +22,8 @@ export class HUD {
     root.innerHTML = `
       <div class="race-top">
         <div class="telemetry primary-hud"><span class="eyebrow">${isRace ? 'POSITION' : endless ? 'SCORE' : time ? 'LAP TIME' : 'DRIFT SCORE'}</span><strong data-hud="main">–</strong><small data-hud="secondary"></small></div>
-        <div class="race-course"><span class="eyebrow">LIVE TELEMETRY</span><strong data-hud="track"></strong><div class="progress" role="progressbar" aria-label="Lap progress" aria-valuemin="0" aria-valuemax="100"><i data-hud="progress"></i></div></div>
-        <button class="pause-button" type="button" aria-label="Pause race">Ⅱ</button>
+        <div class="race-course"><span class="eyebrow" data-hud="weather"></span><strong data-hud="track"></strong><div class="progress" role="progressbar" aria-label="Lap progress" aria-valuemin="0" aria-valuemax="100"><i data-hud="progress"></i></div></div>
+        <button class="pause-button" type="button" aria-label="Pause race"><span aria-hidden="true"></span></button>
       </div>
       <div class="race-callout" data-hud="callout"></div>
       <div class="race-bottom">
@@ -66,6 +70,7 @@ export class HUD {
     if (!force && clock < this.last + 0.052) return;
     this.last = clock;
     const { player, setup } = race;
+    this.set('weather', WEATHER[race.weather.active].name.toUpperCase());
     const speed = Math.round(player.speed * 3.6);
     this.set('speed', String(speed).padStart(3, '0'));
     const gear = Math.min(6, 1 + Math.floor(speed / 48));

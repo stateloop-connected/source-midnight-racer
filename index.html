@@ -4,10 +4,20 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#050510" />
+    <meta name="description" content="Midnight Racer is an original arcade racing game. Own the night. Rule the road." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./assets/icons/icon-192.png" />
     <title>Midnight Racer</title>
   </head>
   <body>
     <main id="app"><canvas id="road" aria-label="Racing view"></canvas><div id="ui"></div><div id="toast" role="status" aria-live="polite"></div></main>
+    <dialog id="confirm-dialog" aria-labelledby="confirmation-title">
+      <form method="dialog">
+        <h2 id="confirmation-title"></h2><p></p>
+        <div class="foot-actions"><button type="submit" value="cancel" class="button" autofocus>Cancel</button><button type="submit" value="confirm" class="button danger"></button></div>
+      </form>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

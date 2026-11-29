@@ -39,7 +39,7 @@ export function setupScreen(mode: Exclude<Mode, 'career'>, selected: Vehicle, ow
 
 export function careerScreen(medals: Partial<Record<number, Medal>>, car: Vehicle, eligible: (tier: Vehicle['tier']) => boolean): string {
   return shell('Career', 'THE MIDNIGHT CHAMPIONSHIP', `
-    <p class="lede">Earn bronze or better to open the next event. Class requirements apply to the whole grid.</p>
+    <p class="lede">Earn bronze or better to open the next event. Some events require an owned vehicle of the specified class or higher.</p>
     ${CHAPTERS.map((chapter, index) => `
       <section class="chapter"><h2>${chapter}</h2><div class="event-grid">
       ${CAREER.slice(index * 5, index * 5 + 5).map((event) => {

@@ -7,6 +7,7 @@ import { trackById, WEATHER, type Weather } from '../data/tracks';
 import { PARTS, type Part } from '../data/upgrades';
 import { factoryTrim, vehicleById, VEHICLES, type Cosmetics } from '../data/vehicles';
 import { RoadRenderer } from '../rendering/RoadRenderer';
+import { AudioManager } from '../systems/AudioManager';
 import { dailyChallenge } from '../systems/ChallengeSystem';
 import { DEFAULT_KEYS, InputManager, type Action } from '../systems/InputManager';
 import {
@@ -28,6 +29,8 @@ export class App {
   private readonly loop: GameLoop;
   private readonly input: InputManager;
   private readonly hud = new HUD();
+  private readonly audio = new AudioManager();
+  private readonly dialog = document.querySelector<HTMLDialogElement>('#confirm-dialog')!;
   private readonly demo = new Race(createSetup('quick'));
   private readonly saves = new SaveManager(browserStorage());
   private race?: Race;
@@ -51,15 +54,22 @@ export class App {
         this.notify(this.saves.profile.settings.mute ? 'Audio muted' : 'Audio active');
       }
     }, () => this.pause());
-    this.loop = new GameLoop((dt) => this.update(dt), (dt) => this.renderer.draw(this.race ?? this.demo, this.race?.paused ? 0 : dt, !this.race));
+    this.loop = new GameLoop((dt) => this.update(dt), (dt) => {
+      this.renderer.draw(this.race ?? this.demo, this.race?.paused ? 0 : dt, !this.race);
+      this.audio.update(this.race);
+    });
     this.ui.addEventListener('click', (event) => {
       const action = (event.target as HTMLElement).closest<HTMLButtonElement>('[data-action]')?.dataset.action;
-      if (action) this.act(action);
+      if (action) {
+        void this.audio.unlock().then(() => this.audio.play('navigate'));
+        this.act(action);
+      }
     });
     this.ui.addEventListener('submit', (event) => {
       const form = event.target;
       if (form instanceof HTMLFormElement && form.id === 'race-setup') {
         event.preventDefault();
+        void this.audio.unlock();
         const data = new FormData(form);
         const weather = String(data.get('weather')) as Weather;
         const track = trackById(String(data.get('track')));
@@ -87,7 +97,10 @@ export class App {
       if (el.id === 'save-import' && el.files?.[0]) void this.importFile(el.files[0]);
     });
     window.addEventListener('keydown', (event) => this.handleMenuKey(event));
-    document.addEventListener('visibilitychange', () => this.loop.reset());
+    document.addEventListener('visibilitychange', () => {
+      this.loop.reset();
+      this.audio.visibility(document.hidden);
+    });
     window.addEventListener('pagehide', () => this.saves.save());
     matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', () => this.applySettings());
     this.applySettings();
@@ -97,6 +110,7 @@ export class App {
   }
 
   private handleMenuKey(event: KeyboardEvent): void {
+    if (this.dialog.open) return;
     if (this.capturing && !event.repeat) {
       event.preventDefault();
       const action = this.capturing;
@@ -148,6 +162,7 @@ export class App {
     const preferences = this.saves.profile.settings;
     const reduced = preferences.reduced || matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.renderer.settings = { ...preferences, reduced };
+    this.audio.settings(preferences);
     this.input.keys = preferences.keys;
     this.input.auto = preferences.auto;
     document.documentElement.dataset.reduced = String(reduced);
@@ -228,12 +243,12 @@ export class App {
       case 'export': this.exportFile(); break;
       case 'import': this.ui.querySelector<HTMLInputElement>('#save-import')?.click(); break;
       case 'reset':
-        if (window.confirm('Reset all Midnight Racer progress and settings on this browser?')) {
+        this.confirm('Reset progress?', 'This clears all local credits, cars, records and settings.', 'Reset progress', () => {
           this.saves.reset();
           this.applySettings();
           this.show('home');
           this.notify(this.saves.notice || 'Progress reset.');
-        }
+        });
         break;
     }
   }
@@ -242,7 +257,10 @@ export class App {
     const achievements = claimAchievements(this.saves.profile);
     this.save();
     this.show('garage');
-    if (achievements.length) this.notify(`Unlocked · ${achievements.join(' · ')}`);
+    if (achievements.length) {
+      this.audio.play('achievement');
+      this.notify(`Unlocked · ${achievements.join(' · ')}`);
+    } else this.audio.play('confirm');
   }
   private save(): void { if (!this.saves.save() && this.saves.notice) this.notify(this.saves.notice); }
 
@@ -327,6 +345,7 @@ export class App {
 
   private start(setup: RaceSetup): void {
     this.payout = undefined;
+    void this.audio.unlock().then(() => this.audio.play('confirm'));
     this.race = new Race(setup);
     this.input.clear();
     this.input.active = true;
@@ -348,8 +367,22 @@ export class App {
   private confirmRestart(): void {
     if (!this.race) return;
     this.pause();
-    if (window.confirm('Restart this race from the starting grid?')) this.start(this.race.setup);
+    this.confirm('Restart race?', 'The current session will return to the starting grid.', 'Restart race', () => {
+      if (this.race) this.start(this.race.setup);
+    });
   }
+  private confirm(title: string, detail: string, label: string, action: () => void): void {
+    const dialog = this.dialog;
+    dialog.querySelector<HTMLElement>('h2')!.textContent = title;
+    dialog.querySelector<HTMLElement>('p')!.textContent = detail;
+    dialog.querySelector<HTMLButtonElement>('[value="confirm"]')!.textContent = label;
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => {
+      if (dialog.returnValue === 'confirm') action();
+    }, { once: true });
+    dialog.showModal();
+  }
+
   private update(dt: number): void {
     if (!this.race || this.screen !== 'race') return;
     this.race.step(this.input.state(), dt);
@@ -366,6 +399,7 @@ export class App {
     this.show('results');
     const notices = [...this.payout.achievements];
     if (this.payout.daily) notices.unshift('Daily reward earned');
+    this.audio.play(notices.length ? 'achievement' : 'finish');
     if (notices.length) this.notify(`Unlocked · ${notices.join(' · ')}`);
   }
 }

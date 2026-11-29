@@ -4,7 +4,7 @@ import type { Cosmetics } from '../data/vehicles';
 
 type Context = CanvasRenderingContext2D;
 
-export function polygon(ctx: Context, color: string, ...points: number[]): void {
+export function polygon(ctx: Context, color: string | CanvasGradient, ...points: number[]): void {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.moveTo(points[0]!, points[1]!);

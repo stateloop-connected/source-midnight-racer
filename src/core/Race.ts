@@ -1,7 +1,7 @@
 import { clamp, wrap } from './math';
 import { RoadFleet } from './Traffic';
 import type { GhostPoint, Medal, RaceResult, RaceSetup } from './RaceTypes';
-import { WEATHER } from '../data/tracks';
+import { WeatherSystem } from '../systems/WeatherSystem';
 import { vehicleById } from '../data/vehicles';
 import { createDriver, drive, impact, type DriveInput } from '../physics/VehiclePhysics';
 import { generateTrack, segmentAt } from '../tracks/TrackGenerator';
@@ -19,6 +19,7 @@ export class Race {
   readonly track;
   readonly player;
   readonly fleet;
+  readonly weather;
   countdown = 3;
   elapsed = 0;
   lap = 1;
@@ -46,6 +47,7 @@ export class Race {
 
   constructor(readonly setup: RaceSetup) {
     this.track = generateTrack(setup.track);
+    this.weather = new WeatherSystem(setup.weather, setup.changingWeather);
     this.player = createDriver(setup.vehicle);
     this.fleet = new RoadFleet(this.track, setup.rivals, setup.difficulty, vehicleById(setup.vehicle.id).topSpeed);
     if (setup.objective === 'distance') this.fleet.seedTraffic(6);
@@ -71,7 +73,7 @@ export class Race {
     if (objective === 'drift' && player.health > 0) medal = medalFor(player.driftBank, setup.targets);
     if (objective === 'distance') medal = medalFor(this.score, setup.targets);
     this.result = {
-      mode: setup.mode, objective, trackId: setup.track.id, carId: setup.vehicle.id, weather: setup.weather,
+      mode: setup.mode, objective, trackId: setup.track.id, carId: setup.vehicle.id, weather: this.weather.active,
       eventId: setup.eventId, dailyDate: setup.dailyDate, finished, position, entrants: setup.rivals + 1,
       elapsed: this.elapsed, bestLap: this.bestLap, distance: player.position, topSpeed: this.topSpeed,
       drift: player.driftBank, overtakes: this.overtakes, nearMisses: this.nearMisses, collisions: this.collisions,
@@ -88,19 +90,20 @@ export class Race {
       return;
     }
     this.elapsed += dt;
+    this.weather.step(this.elapsed);
     this.lapTime += dt;
     this.messageTime = Math.max(0, this.messageTime - dt);
     this.visuals.spark = Math.max(0, this.visuals.spark - dt);
     const { player, setup } = this;
     const previousZ = player.position;
     const previousBoost = player.boosting;
-    const driftPoints = drive(player, setup.vehicle, input, segmentAt(this.track, player.position).curve, WEATHER[setup.weather].grip, dt);
+    const driftPoints = drive(player, setup.vehicle, input, segmentAt(this.track, player.position).curve, this.weather.grip, dt);
     if (player.boosting && !previousBoost) this.boosts++;
     if (driftPoints > 0) this.announce(`DRIFT BANKED +${driftPoints}`);
     if (player.drifting) this.visuals.skid += player.speed * dt;
     const density = setup.objective === 'distance' ? setup.track.density * Math.min(2.8, 1 + this.elapsed / 50) : 0;
     const finish = this.track.length * setup.laps;
-    this.fleet.step(dt, player.position, player.x, player.speed, density, finish, this.elapsed, WEATHER[setup.weather].grip);
+    this.fleet.step(dt, player.position, player.x, player.speed, density, finish, this.elapsed, this.weather.grip);
     for (const car of this.fleet.cars) {
       if (!car.active) continue;
       const dz = car.z - player.position;

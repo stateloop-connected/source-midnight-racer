@@ -35,9 +35,23 @@ test('tracks are deterministic and rivals progress from their starting grid', ()
   const track = TRACKS[0]!;
   expect(generateTrack(track)).toEqual(generateTrack(track));
   expect(generateTrack(track, 5)).not.toEqual(generateTrack(track, 6));
-  const race = new Race({ mode: 'quick', objective: 'race', title: 'Test', track, vehicle: STARTER, trim: factoryTrim(STARTER), weather: 'clear', difficulty: 'Normal', laps: 1, rivals: 4, targets: [4, 2, 1], limit: 0 });
+  const race = new Race({ mode: 'quick', objective: 'race', title: 'Test', track, vehicle: STARTER, trim: factoryTrim(STARTER), weather: 'clear', difficulty: 'Normal', laps: 1, rivals: 4, targets: [4, 2, 1], limit: 0, changingWeather: false });
   expect(race.fleet.position(0)).toBe(5);
   for (let i = 0; i < 600; i++) race.step({ ...idleInput(), throttle: true }, 1 / 60);
   expect(race.player.position).toBeGreaterThan(100);
   expect(race.fleet.cars[0]?.z).toBeGreaterThan(100);
+});
+
+test('fixed weather keeps its grip, while a dynamic transition interpolates traction and visibility', () => {
+  const setup = { mode: 'endless' as const, objective: 'distance' as const, title: 'Weather', track: TRACKS[0]!, vehicle: STARTER, trim: factoryTrim(STARTER), weather: 'storm' as const, difficulty: 'Normal' as const, laps: 1, rivals: 0, targets: [1,2,3] as [number, number, number], limit: 0 };
+  const fixed = new Race({ ...setup, changingWeather: false });
+  fixed.weather.step(60);
+  expect(fixed.weather.grip).toBe(0.72);
+  const dynamic = new Race({ ...setup, changingWeather: true });
+  dynamic.weather.step(60);
+  expect(dynamic.weather.grip).toBeGreaterThan(0.72);
+  expect(dynamic.weather.grip).toBeLessThan(0.79);
+  dynamic.weather.step(66);
+  expect(dynamic.weather.active).toBe('rain');
+  expect(dynamic.weather.grip).toBe(0.79);
 });

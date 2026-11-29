@@ -40,5 +40,6 @@ export function createSetup(mode: Mode, options: ModeOptions = {}): RaceSetup {
     weather: event?.weather ?? options.weather ?? track.weather, difficulty: event?.difficulty ?? options.difficulty ?? 'Normal',
     laps, rivals, targets, limit: objective === 'time' ? Math.ceil(timeBase * 1.08) - laps * 8 : objective === 'drift' ? 70 : 0,
     eventId: event?.id, ghost: options.ghost, dailyDate: options.dailyDate,
+    changingWeather: mode === 'endless' && !options.weather,
   };
 }

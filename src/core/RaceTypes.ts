@@ -26,6 +26,7 @@ export interface RaceSetup {
   eventId?: number;
   ghost?: Ghost;
   dailyDate?: string;
+  changingWeather: boolean;
 }
 export interface RaceResult {
   mode: Mode;

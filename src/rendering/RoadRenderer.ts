@@ -1,7 +1,6 @@
 import { clamp, lerp, wrap } from '../core/math';
 import { GHOST_INTERVAL, type Race } from '../core/Race';
-import { WEATHER } from '../data/tracks';
-import { factoryTrim } from '../data/vehicles';
+import { factoryTrim, STARTER } from '../data/vehicles';
 import { elevationAt, HALF_ROAD, SEGMENT, segmentAt, type Segment } from '../tracks/TrackGenerator';
 import { carArt, polygon, skyline } from './art';
 
@@ -10,7 +9,7 @@ export interface VisualSettings { quality: Quality; effects: boolean; reduced: b
 export const defaultsVisual: VisualSettings = { quality: 'Auto', effects: true, reduced: false, shake: true };
 type Point = { x: number; y: number; w: number; clip: number; center: number; z: number; segment: Segment };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; kind: 0 | 1 };
-const rivalTrim = { ...factoryTrim({ color: '#ff667c' } as Parameters<typeof factoryTrim>[0]), glow: '#9d77ff' };
+const rivalTrim = { ...factoryTrim(STARTER), glow: '#9d77ff' };
 const ROUND_LIMITS: Record<Exclude<Quality, 'Auto'>, { dpr: number; view: number; particles: number }> = {
   Low: { dpr: 1, view: 35, particles: 22 }, Medium: { dpr: 1.35, view: 48, particles: 50 }, High: { dpr: 1.75, view: 62, particles: 100 },
 };
@@ -20,6 +19,7 @@ export class RoadRenderer {
   private readonly background = document.createElement('canvas');
   private cache = '';
   private readonly points: Point[] = [];
+  private readonly rivalSprites = new Map<string, HTMLCanvasElement>();
   private readonly particles: Particle[] = Array.from({ length: 105 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, life: 0, kind: 0 }));
   private readonly skidMarks = Array.from({ length: 72 }, () => ({ z: -Infinity, x: 0 }));
   private skidIndex = 0;
@@ -61,14 +61,15 @@ export class RoadRenderer {
     ctx.setTransform(bitmapW / w, 0, 0, bitmapH / h, 0, 0);
     this.time += dt;
     const { player, track, setup } = race;
-    const visibility = WEATHER[setup.weather].visibility;
+    const visibility = race.weather.visibility;
+    const weather = race.weather.active;
     const horizon = h * (w < h ? 0.42 : 0.45);
-    const backgroundKey = `${w}/${h}/${track.spec.id}/${setup.weather}`;
+    const backgroundKey = `${w}/${h}/${track.spec.id}/${weather}`;
     if (this.cache !== backgroundKey) {
       this.cache = backgroundKey;
       this.background.width = w + 200;
       this.background.height = Math.ceil(horizon + 1);
-      skyline(this.background.getContext('2d')!, w + 200, horizon + 1, track.spec, setup.weather);
+      skyline(this.background.getContext('2d')!, w + 200, horizon + 1, track.spec, weather);
     }
     const menuShift = menu && !this.settings.reduced ? Math.sin(this.time * 0.25) * 12 : 0;
     const z = player.position + (menu && !this.settings.reduced ? this.time * 7 : 0);
@@ -77,6 +78,18 @@ export class RoadRenderer {
     ctx.fillStyle = track.spec.ground;
     ctx.fillRect(0, 0, w, h);
     ctx.drawImage(this.background, -100 + parallax, 0);
+    if (track.spec.id === 'coast') {
+      const sea = ctx.createLinearGradient(0, horizon, 0, h);
+      sea.addColorStop(0, '#32657b');
+      sea.addColorStop(1, '#0b2a3e');
+      ctx.fillStyle = sea;
+      ctx.fillRect(0, horizon, w, h - horizon);
+      ctx.fillStyle = '#a8edf32e';
+      for (let i = 1; i < 29; i++) {
+        const offset = this.settings.reduced ? 0 : this.time * (9 + i % 4);
+        ctx.fillRect(wrap(i * 111 + offset, w), horizon + i * i * (h - horizon) / 793, (5 + (i % 8) * 5) * i / 15, 1 + i / 26);
+      }
+    }
     if (this.settings.effects && !this.settings.reduced && menu && track.spec.id === 'downtown') {
       ctx.fillStyle = '#ccf6ff';
       ctx.fillRect(w * 0.05 + wrap(this.time * 23, w * 0.9), horizon * 0.5, 6, 1);
@@ -109,7 +122,7 @@ export class RoadRenderer {
       center += velocity;
       velocity = (velocity + segment.curve * 1.12) * 0.96;
     }
-    const wet = setup.weather === 'rain' || setup.weather === 'storm';
+    const wet = race.weather.rain;
     for (let i = depth - 1; i >= 0; i--) {
       const a = points[i]!;
       const b = points[i + 1]!;
@@ -158,7 +171,7 @@ export class RoadRenderer {
     if (!menu) {
       for (const car of race.fleet.cars) if (car.active && car.z > cameraZ + 4 && car.z - cameraZ < depth * SEGMENT) scenery.push({ z: car.z, draw: () => {
         const p = object(car.z, car.x);
-        if (p) carArt(ctx, p.x, p.y, p.w * (car.rival ? 0.36 : 0.32), car.style, { ...rivalTrim, paint: car.color });
+        if (p) this.roadCar(p.x, p.y, p.w * (car.rival ? 0.36 : 0.32), car.style, car.color);
       } });
       const ghost = setup.ghost;
       const sample = ghost?.samples[Math.floor(race.lapTime / GHOST_INTERVAL)];
@@ -182,7 +195,21 @@ export class RoadRenderer {
     this.atmosphere(race, dt, w, h, carX, carY, config.particles, menu);
   }
 
-  private road(a: Point, b: Point, index: number, width: number, accent: string, asphalt: string, lanes: number, wet: boolean, effects: boolean): void {
+  private roadCar(x: number, y: number, width: number, shape: number, paint: string): void {
+    const id = `${shape}:${paint}`;
+    let sprite = this.rivalSprites.get(id);
+    if (!sprite) {
+      sprite = document.createElement('canvas');
+      sprite.width = 220;
+      sprite.height = 126;
+      carArt(sprite.getContext('2d')!, 110, 102, 200, shape, { ...rivalTrim, paint });
+      this.rivalSprites.set(id, sprite);
+    }
+    const scale = width / 200;
+    this.ctx.drawImage(sprite, x - 110 * scale, y - 102 * scale, 220 * scale, 126 * scale);
+  }
+
+  private road(a: Point, b: Point, index: number, width: number, accent: string, asphalt: string, lanes: number, wet: number, effects: boolean): void {
     const ctx = this.ctx;
     const stripe = wrap(index, 4) < 2;
     if (b.segment.tunnel) {
@@ -200,7 +227,7 @@ export class RoadRenderer {
       const edge = side * 1.03;
       if (effects) band(edge - 0.065, edge + 0.065, accent + '24');
       band(edge - 0.019, edge + 0.019, stripe ? accent : '#a67bc6');
-      if (wet && effects) band(side * 0.85 - 0.095, side * 0.85 + 0.095, stripe ? accent + '39' : accent + '18');
+      if (wet > 0.015 && effects) band(side * 0.85 - 0.095, side * 0.85 + 0.095, accent + Math.round(wet * (stripe ? 57 : 24)).toString(16).padStart(2, '0'));
     }
     if (stripe) for (let i = 1; i < lanes; i++) {
       const x = -1 + (i * 2) / lanes;
@@ -276,20 +303,20 @@ export class RoadRenderer {
 
   private atmosphere(race: Race, dt: number, w: number, h: number, x: number, y: number, budget: number, menu: boolean): void {
     const { ctx, settings, time } = this;
-    const weather = race.setup.weather;
-    if (weather === 'fog' || weather === 'snow' || weather === 'storm') {
+    const weather = race.weather.active;
+    if (race.weather.haze > 0.03) {
       const fog = ctx.createLinearGradient(0, h * 0.38, 0, h * 0.74);
-      fog.addColorStop(0, '#8498ad48'); fog.addColorStop(1, '#8498ad00');
+      fog.addColorStop(0, `rgba(132,152,173,${race.weather.haze * 0.7})`); fog.addColorStop(1, '#8498ad00');
       ctx.fillStyle = fog;
       ctx.fillRect(0, h * 0.38, w, h * 0.36);
     }
     if (!settings.effects || settings.reduced) return;
-    const rain = weather === 'rain' || weather === 'storm';
+    const rain = race.weather.rain > 0.03;
     if (rain || weather === 'snow' || race.player.boosting) {
       ctx.strokeStyle = rain ? '#92bfff45' : '#e4f7ff59';
       ctx.fillStyle = '#deefff80';
       ctx.beginPath();
-      for (let i = 0; i < budget; i++) {
+      for (let i = 0; i < (rain ? Math.ceil(budget * race.weather.rain) : budget); i++) {
         const px = wrap(i * 137.67 + time * (weather === 'snow' ? 25 : -73), w);
         const py = wrap(i * 89.74 + time * (weather === 'snow' ? 66 : 600 + (i % 9) * 19), h);
         if (weather === 'snow') ctx.fillRect(px, py, 1.5 + i % 3, 1.5 + i % 3);
@@ -301,6 +328,14 @@ export class RoadRenderer {
       ctx.fillStyle = '#c7dcff20'; ctx.fillRect(0, 0, w, h);
     }
     if (menu) return;
+    if (race.player.boosting) {
+      for (const side of [-1, 1]) {
+        const tail = ctx.createLinearGradient(x, y, x, y + h * 0.24);
+        tail.addColorStop(0, '#9665ff70');
+        tail.addColorStop(1, '#00e5ff00');
+        polygon(ctx, tail, x + side * 24 - 4, y, x + side * 24 + 5, y, x + side * 66, y + h * 0.24, x + side * 54, y + h * 0.24);
+      }
+    }
     if (dt > 0 && (race.player.drifting || race.visuals.spark > 0.27)) {
       const kind = race.visuals.spark > 0.27 ? 1 : 0;
       for (let i = 0; i < (kind ? 3 : 2); i++) {
