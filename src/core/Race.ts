@@ -106,6 +106,8 @@ export class Race {
       const dx = Math.abs(car.x - player.x);
       if (Math.abs(dz) < 5 && dx < 0.26 && impact(player, setup.vehicle, 15 + Math.abs(player.speed - car.speed) * 0.25, Math.sign(player.x - car.x) || 1)) {
         this.collisions++;
+        const separation = Math.sign(player.x - car.x) || 1;
+        player.x = clamp(car.x + separation * 0.28, -1.05, 1.05);
         this.cleanTime = 0;
         this.visuals.spark = 0.45;
         this.announce('IMPACT');
