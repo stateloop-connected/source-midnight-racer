@@ -2,6 +2,7 @@ import { clamp, wrap } from './math';
 import { RoadFleet } from './Traffic';
 import type { GhostPoint, Medal, RaceResult, RaceSetup } from './RaceTypes';
 import { WEATHER } from '../data/tracks';
+import { vehicleById } from '../data/vehicles';
 import { createDriver, drive, impact, type DriveInput } from '../physics/VehiclePhysics';
 import { generateTrack, segmentAt } from '../tracks/TrackGenerator';
 
@@ -46,7 +47,7 @@ export class Race {
   constructor(readonly setup: RaceSetup) {
     this.track = generateTrack(setup.track);
     this.player = createDriver(setup.vehicle);
-    this.fleet = new RoadFleet(this.track, setup.rivals, setup.difficulty, setup.vehicle.topSpeed);
+    this.fleet = new RoadFleet(this.track, setup.rivals, setup.difficulty, vehicleById(setup.vehicle.id).topSpeed);
     if (setup.objective === 'distance') this.fleet.seedTraffic(6);
   }
 
