@@ -1,21 +1,31 @@
 # Implementation status
 
-- [x] Phase 1 — Tooling, fixed-step harness, initial validation.
-- [x] Phase 2 — Playable road, driving, collisions, traffic, AI, desktop and touch.
-- [x] Phase 3 — Modes, vehicles, environments, weather and career.
-- [x] Phase 4 — Garage, upgrades, progression, saves, achievements and daily objectives.
-- [x] Phase 5 — Presentation, audio, effects and accessibility.
-- [x] Phase 6 — Automated tests, production browser checks, screenshots and fixes.
-- [ ] Phase 7 — CI, deployment instructions and delivery archive.
+## Milestones
 
-No external publication is authorized. Foundation passed lint, strict type checking, one fixed-step test and the initial production build. Next, implement and browser-test a playable race.
+- [x] Phase 1 — Tooling, fixed-step harness and initial validation. Checkpoint `923e84a`.
+- [x] Phase 2 — Playable road, driving, collisions, traffic, rivals, desktop and touch. Checkpoint `0b3d1aa`.
+- [x] Phase 3 — Five modes, eight vehicles, six environments, six weather presets, four difficulty levels and twenty career events. Checkpoint `d122e5f`.
+- [x] Phase 4 — Garage, upgrades, cosmetics, achievements, local career, records, JSON saves and daily objectives. Checkpoint `a543dd7`.
+- [x] Phase 5 — Procedural sound, visual polish, accessibility and offline build. Checkpoint `824b058`.
+- [x] Phase 6 — Automated suite, production browser and touch checks, offline, screenshots and frame sampling. Checkpoint `791cba8`.
+- [x] Phase 7 — README, design and architecture notes, CI, manual deployment workflow, local release bundle and production verification. Release tag `v1.0.0`.
 
-The first playable quick race passed four Vitest checks and a production Playwright smoke test on Chromium desktop and Pixel 7 emulation. The standard Playwright browser CDN returned HTTP 403, so both checks used a separately provisioned Chromium binary. Next, expose the five modes, roster, tracks and career.
+## Current condition
 
-Five modes now launch, process their objectives and reach results in deterministic integration tests. The catalog includes eight vehicles, six seeded tracks, six weather presets and twenty events across four career chapters. The Chromium production smoke check passed. Next, make career and garage progress durable and expose the full roster.
+The production build is playable from its local preview. All five modes are reachable through the UI. Twenty career entries and 29 achievements are included. Source history, build and captures are packaged with the release. The working tree has no configured external remote or deployed URL.
 
-Garage transactions, upgrade effects, records, medals, 29 achievements, and deterministic daily objectives now flow through the validated, versioned local save. Two production browser tests include cosmetic persistence after reload. All 16 Vitest tests passed. Next, wire original audio, refine graphics and make confirmations accessible.
+## Known issues and scope
 
-Procedural music and racing audio, dynamic highway weather, local icons, install metadata, the versioned offline shell, accessible dialogs, and additional racing presentation are implemented. Visual inspection used Chromium screenshots of the home screen, rain racing, and mobile portrait. The 17-test Vitest suite and two Chromium smoke tests passed. Firefox launched successfully in this environment. Next, run full multi-engine and touch QA, verify offline play and capture final screenshots.
+- WebKit failed during browser launch on the validation host. Its native libraries were unavailable. Firefox's native audio output probe also remained suspended on this host. Chromium audio, mobile touch emulation and offline tests passed.
+- Browser emulation covered 320 px portrait and 780 × 360 landscape layouts. Physical devices and PWA installation prompts remain unverified.
+- Gameplay uses forward movement and automatic recovery. Ghosts use sampled positions. There is no gamepad support.
+- Opening career progression and individual mode completion are tested. A physical-device audio and twenty-event human balance pass remain future validation.
 
-QA completed across Vitest (19 passes), Chromium desktop (7), Chromium mobile emulation (9), and Firefox (6). The Firefox native audio probe could not start on this host. The WebKit smoke attempt failed before navigation because libraries are absent. True multi-touch and offline production reload passed in Chromium. Exact commands, test counts, screenshots, and measured frame intervals are recorded in [TEST_REPORT.md](TEST_REPORT.md). Next, finish GitHub workflows, project documentation, production verification and packaging.
+## Exact next steps
+
+1. For Safari coverage, install dependencies on a compatible machine with `npx playwright install --with-deps webkit`, build with `npm run build` and run `MR_BROWSER=webkit npm run test:e2e`.
+2. Exercise a Quick Race and an offline reload on iOS Safari and Android Chrome. Check multi-touch cancellation, interruptions, audio and home-screen installation.
+3. Run through the four career chapters with earned credits and review medal targets, class gates and upgrade prices.
+4. If the owner chooses to publish, follow the manual GitHub Pages and verification steps in the README.
+
+See [TEST_REPORT.md](TEST_REPORT.md) for measured results, captures and environment details.
