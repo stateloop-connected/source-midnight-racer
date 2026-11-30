@@ -53,6 +53,10 @@ This is a short browser frame-callback sample. Actual display performance and ba
 - [Rain and nitro on desktop](screenshots/race.png)
 - [Portrait gameplay with accelerator held](screenshots/mobile.png)
 
+## GitHub Pages release verification
+
+The manual [GitHub Pages workflow](https://github.com/adarshprabhu31/midnight-racer/actions/runs/46364021972) passed lint, type checking, unit and integration tests, and the production build. A Chrome smoke test opened the public site, started a Quick Race, and verified that the accelerator increased speed. The public ZIP download returned HTTP 200.
+
 ## Remaining validation
 
 - Run WebKit on a host with the required packages and exercise physical iOS and Android touch, browser interruptions, installation and audio output.

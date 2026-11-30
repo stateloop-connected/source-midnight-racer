@@ -12,7 +12,7 @@
 
 ## Current condition
 
-The production build is playable from its local preview. All five modes are reachable through the UI. Twenty career entries and 29 achievements are included. Source history, build and captures are packaged with the release. The working tree has no configured external remote or deployed URL.
+The production build is playable from its local preview and on [GitHub Pages](https://adarshprabhu31.github.io/midnight-racer/). All five modes are reachable through the UI. Twenty career entries and 29 achievements are included. The public repository preserves the source history, and the [v1.0.0 release](https://github.com/adarshprabhu31/midnight-racer/releases/tag/v1.0.0) includes a prebuilt ZIP.
 
 ## Known issues and scope
 
@@ -26,6 +26,5 @@ The production build is playable from its local preview. All five modes are reac
 1. For Safari coverage, install dependencies on a compatible machine with `npx playwright install --with-deps webkit`, build with `npm run build` and run `MR_BROWSER=webkit npm run test:e2e`.
 2. Exercise a Quick Race and an offline reload on iOS Safari and Android Chrome. Check multi-touch cancellation, interruptions, audio and home-screen installation.
 3. Run through the four career chapters with earned credits and review medal targets, class gates and upgrade prices.
-4. If the owner chooses to publish, follow the manual GitHub Pages and verification steps in the README.
 
 See [TEST_REPORT.md](TEST_REPORT.md) for measured results, captures and environment details.

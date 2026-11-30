@@ -8,7 +8,7 @@
 
 Midnight Racer is an original single-player arcade racer. Drive a neon city circuit, skim through traffic on a desert highway, or tune a car for a snowy mountain run. The game runs in a modern browser on desktop or mobile.
 
-**Live demo** · Link pending an approved, verified deployment.
+**[Play in your browser](https://adarshprabhu31.github.io/midnight-racer/)** · [Download the prebuilt game](https://github.com/adarshprabhu31/midnight-racer/releases/latest)
 
 ![Midnight Racer at the main menu](docs/screenshots/home.png)
 
