@@ -1,0 +1,14 @@
+{
+  "build_script": "tsc --noEmit && vite build && node scripts/build-offline.mjs",
+  "gameplay_or_asset_changes": false,
+  "lockfile": "package-lock.json",
+  "mode": "native_source_build",
+  "repository": "adarshprabhu31/midnight-racer",
+  "schema_version": 1,
+  "source_changes": [
+    ".packaging/plan.json"
+  ],
+  "status": "ready",
+  "upstream_code_executed_locally": false,
+  "upstream_sha": "676986aafb8a7ca8e174e830aed5cff86af81ed5"
+}
